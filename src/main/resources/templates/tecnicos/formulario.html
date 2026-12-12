@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${tecnicoId == null ? 'Nuevo técnico' : 'Editar técnico'})}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="contenido">
+        <header class="topbar">
+            <div>
+                <div class="migas"><a th:href="@{/}">Inicio</a> / <a th:href="@{/tecnicos}">Técnicos</a> /
+                    <span th:text="${tecnicoId == null} ? 'Nuevo' : 'Editar'">Nuevo</span></div>
+                <h1 th:text="${tecnicoId == null} ? 'Nuevo técnico' : 'Editar técnico'">Nuevo técnico</h1>
+                <p>La especialidad define qué solicitudes puede atender.</p>
+            </div>
+            <a class="btn btn-suave" th:href="@{/tecnicos}"><i class="bi bi-arrow-left"></i> Volver</a>
+        </header>
+
+        <div th:replace="~{fragments/layout :: alertas}"></div>
+
+        <form class="tarjeta tarjeta-cuerpo" style="max-width: 760px" method="post" th:object="${form}" novalidate
+              th:action="${tecnicoId == null} ? @{/tecnicos} : @{/tecnicos/{id}(id=${tecnicoId})}">
+            <div class="mb-3">
+                <label class="form-label" for="nombre">Nombre</label>
+                <input class="form-control" th:field="*{nombre}" maxlength="120"
+                       th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{nombre}">Error</div>
+            </div>
+            <div class="mb-3">
+                <span class="form-label d-block">Especialidad</span>
+                <div class="opciones">
+                    <div class="opcion" th:each="e : ${especialidades}">
+                        <input type="radio" th:field="*{especialidad}" th:value="${e}">
+                        <label th:for="${#ids.prev('especialidad')}">
+                            <i class="bi" th:classappend="${e.name() == 'SOFTWARE'} ? 'bi-window-stack' : (${e.name() == 'HARDWARE'} ? 'bi-pc-display' : 'bi-stars')"></i>
+                            <strong th:text="${e.etiqueta}">Software</strong>
+                            <small th:text="${e.name() == 'AMBAS'} ? 'Atiende cualquier servicio' : ('Atiende servicios de ' + ${e.etiqueta.toLowerCase()})">Detalle</small>
+                        </label>
+                    </div>
+                </div>
+                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('especialidad')}" th:errors="*{especialidad}">Error</div>
+            </div>
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" role="switch" th:field="*{activo}">
+                <label class="form-check-label fw-bold" th:for="${#ids.prev('activo')}">Activo (puede recibir nuevas asignaciones)</label>
+            </div>
+            <div class="d-flex gap-2 justify-content-end mt-4">
+                <a class="btn btn-suave" th:href="@{/tecnicos}">Cancelar</a>
+                <button type="submit" class="btn btn-primario"><i class="bi bi-check2"></i> Guardar</button>
+            </div>
+        </form>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Solicitudes')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="contenido">
+        <header class="topbar">
+            <div>
+                <div class="migas"><a th:href="@{/}">Inicio</a> / Solicitudes</div>
+                <h1>Solicitudes de servicio</h1>
+                <p>Filtre por estado, prioridad, técnico, cliente y rango de fechas. Los filtros se combinan.</p>
+            </div>
+            <a class="btn btn-primario" th:href="@{/solicitudes/nueva}"><i class="bi bi-plus-lg"></i> Nueva solicitud</a>
+        </header>
+
+        <div th:replace="~{fragments/layout :: alertas}"></div>
+
+        <form class="tarjeta filtros mb-4" method="get" th:action="@{/solicitudes}" th:object="${filtro}">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4 col-xl-2">
+                    <label for="estado">Estado</label>
+                    <select class="form-select" th:field="*{estado}">
+                        <option value="">Todos</option>
+                        <option th:each="e : ${estados}" th:value="${e}" th:text="${@vista.estado(e)}">Estado</option>
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2">
+                    <label for="prioridad">Prioridad</label>
+                    <select class="form-select" th:field="*{prioridad}">
+                        <option value="">Todas</option>
+                        <option th:each="p : ${prioridades}" th:value="${p}" th:text="${@vista.prioridad(p)}">Prioridad</option>
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2">
+                    <label for="tecnicoId">Técnico</label>
+                    <select class="form-select" th:field="*{tecnicoId}">
+                        <option value="">Todos</option>
+                        <option th:each="t : ${tecnicos}" th:value="${t.id}" th:text="${t.nombre}">Técnico</option>
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2">
+                    <label for="clienteId">Cliente</label>
+                    <select class="form-select" th:field="*{clienteId}">
+                        <option value="">Todos</option>
+                        <option th:each="c : ${clientes}" th:value="${c.id}" th:text="${c.nombre}">Cliente</option>
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2">
+                    <label for="desde">Desde</label>
+                    <input type="date" class="form-control" th:field="*{desde}">
+                </div>
+                <div class="col-md-4 col-xl-2">
+                    <label for="hasta">Hasta</label>
+                    <input type="date" class="form-control" th:field="*{hasta}">
+                </div>
+                <div class="col-12 d-flex gap-2 justify-content-end">
+                    <a class="btn btn-suave" th:href="@{/solicitudes}" th:if="${filtro.activo}"><i class="bi bi-x-lg"></i> Limpiar</a>
+                    <button type="submit" class="btn btn-primario"><i class="bi bi-funnel"></i> Aplicar filtros</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="tarjeta tarjeta-cuerpo">
+            <div class="tarjeta-titulo">
+                <h2><i class="bi bi-list-ul"></i> Resultados</h2>
+                <span th:if="${pagina.totalElements > 0}"
+                      th:text="${pagina.totalElements} + ' solicitudes · página ' + ${pagina.number + 1} + ' de ' + ${pagina.totalPages} + ' · más recientes primero'">0</span>
+            </div>
+
+            <div th:if="${pagina.totalElements == 0}" class="vacio">
+                <i class="bi bi-search"></i>
+                No se encontraron solicitudes con esos filtros.
+            </div>
+
+            <div class="table-responsive" th:if="${pagina.totalElements > 0}">
+                <table class="tabla">
+                    <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Cliente</th>
+                        <th>Servicio</th>
+                        <th>Prioridad</th>
+                        <th>Estado</th>
+                        <th>Técnico</th>
+                        <th class="text-end">Costo</th>
+                        <th>Registro</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${pagina.content}" class="fila-enlace"
+                        th:attr="data-href=@{/solicitudes/{id}(id=${s.id})}">
+                        <td><a class="codigo" th:href="@{/solicitudes/{id}(id=${s.id})}" th:text="${s.codigo}">SOL-00001</a></td>
+                        <td>
+                            <div class="celda-persona">
+                                <span class="avatar" th:text="${@vista.iniciales(s.cliente.nombre)}">CL</span>
+                                <div>
+                                    <strong th:text="${s.cliente.nombre}">Cliente</strong>
+                                    <small th:text="${@vista.tipoCliente(s.cliente.tipo)}">Regular</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <i class="bi" th:classappend="${@vista.iconoServicio(s.tipoServicio)}"></i>
+                            <span th:text="${@vista.tipoServicio(s.tipoServicio)}">Software</span>
+                            <small class="texto-suave d-block" th:text="${s.cantidadEquipos} + ' equipo(s)'">1 equipo</small>
+                        </td>
+                        <td><span class="insignia" th:classappend="${@vista.clasePrioridad(s.prioridad)}" th:text="${@vista.prioridad(s.prioridad)}">Normal</span></td>
+                        <td>
+                            <span class="insignia" th:classappend="${@vista.claseEstado(s.estado)}">
+                                <i class="bi" th:classappend="${@vista.iconoEstado(s.estado)}"></i>
+                                <span th:text="${@vista.estado(s.estado)}">Estado</span>
+                            </span>
+                        </td>
+                        <td>
+                            <span th:if="${s.tecnico != null}" th:text="${s.tecnico.nombre}">Técnico</span>
+                            <span th:if="${s.tecnico == null}" class="texto-suave">Sin asignar</span>
+                        </td>
+                        <td class="text-end monto" th:text="${@vista.soles(s.costoTotal)}">S/ 0.00</td>
+                        <td class="texto-suave" th:text="${@vista.fechaHora(s.fechaRegistro)}">01/01/2026</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <nav class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2" th:if="${pagina.totalPages > 1}">
+                <span class="texto-suave" th:text="'Mostrando ' + ${pagina.numberOfElements} + ' de ' + ${pagina.totalElements}">Mostrando</span>
+                <div class="paginacion">
+                    <a th:if="${pagina.hasPrevious()}" th:href="@{${'/solicitudes?pagina=' + (pagina.number - 1) + filtro.parametros}}" aria-label="Anterior"><i class="bi bi-chevron-left"></i></a>
+                    <span th:unless="${pagina.hasPrevious()}" class="deshabilitado"><i class="bi bi-chevron-left"></i></span>
+                    <th:block th:each="i : ${#numbers.sequence(0, pagina.totalPages - 1)}">
+                        <span th:if="${i == pagina.number}" class="actual" th:text="${i + 1}">1</span>
+                        <a th:unless="${i == pagina.number}" th:href="@{${'/solicitudes?pagina=' + i + filtro.parametros}}" th:text="${i + 1}">2</a>
+                    </th:block>
+                    <a th:if="${pagina.hasNext()}" th:href="@{${'/solicitudes?pagina=' + (pagina.number + 1) + filtro.parametros}}" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></a>
+                    <span th:unless="${pagina.hasNext()}" class="deshabilitado"><i class="bi bi-chevron-right"></i></span>
+                </div>
+            </nav>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    document.querySelectorAll('tr.fila-enlace').forEach(function (fila) {
+        fila.addEventListener('click', function (evento) {
+            if (evento.target.closest('a')) { return; }
+            window.location = fila.dataset.href;
+        });
+    });
+</script>
+</body>
+</html>

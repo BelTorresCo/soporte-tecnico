@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${solicitud == null ? 'Nueva solicitud' : 'Editar solicitud'})}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="contenido">
+        <header class="topbar">
+            <div>
+                <div class="migas"><a th:href="@{/}">Inicio</a> / <a th:href="@{/solicitudes}">Solicitudes</a> /
+                    <span th:text="${solicitud == null} ? 'Nueva' : ${solicitud.codigo}">Nueva</span></div>
+                <h1 th:text="${solicitud == null} ? 'Nueva solicitud' : ('Editar ' + ${solicitud.codigo})">Nueva solicitud</h1>
+                <p>El costo se calcula en el servidor al guardar; no se puede escribir a mano.</p>
+            </div>
+            <a class="btn btn-suave" th:href="${solicitud == null} ? @{/solicitudes} : @{/solicitudes/{id}(id=${solicitud.id})}"><i class="bi bi-arrow-left"></i> Volver</a>
+        </header>
+
+        <div th:replace="~{fragments/layout :: alertas}"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <form class="tarjeta tarjeta-cuerpo" method="post" th:object="${form}" novalidate
+                      th:action="${solicitud == null} ? @{/solicitudes} : @{/solicitudes/{id}(id=${solicitud.id})}">
+                    <input type="hidden" th:field="*{version}">
+
+                    <div class="mb-4">
+                        <label class="form-label" for="clienteId">Cliente</label>
+                        <select class="form-select" th:field="*{clienteId}" th:classappend="${#fields.hasErrors('clienteId')} ? 'is-invalid'">
+                            <option value="">Seleccione un cliente…</option>
+                            <option th:each="c : ${clientes}" th:value="${c.id}"
+                                    th:text="${c.nombre} + ' · ' + ${c.documento} + ' · ' + ${@vista.tipoCliente(c.tipo)}">Cliente</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{clienteId}">Error</div>
+                        <div class="form-text">Los clientes corporativos reciben un descuento adicional.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <span class="form-label d-block">Tipo de servicio</span>
+                        <div class="opciones">
+                            <div class="opcion" th:each="t : ${tipos}">
+                                <input type="radio" th:field="*{tipoServicio}" th:value="${t}">
+                                <label th:for="${#ids.prev('tipoServicio')}">
+                                    <i class="bi" th:classappend="${@vista.iconoServicio(t)}"></i>
+                                    <strong th:text="${@vista.tipoServicio(t)}">Software</strong>
+                                    <small th:text="${t.name() == 'SOFTWARE'} ? 'Sistemas, programas y configuración' : 'Equipos, piezas y periféricos'">Detalle</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('tipoServicio')}" th:errors="*{tipoServicio}">Error</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="cantidadEquipos">Cantidad de equipos (1 a 10)</label>
+                        <input type="number" class="form-control" min="1" max="10" th:field="*{cantidadEquipos}"
+                               th:classappend="${#fields.hasErrors('cantidadEquipos')} ? 'is-invalid'" style="max-width: 180px">
+                        <div class="invalid-feedback" th:errors="*{cantidadEquipos}">Error</div>
+                        <div class="form-text">De 3 a 5 equipos y de 6 a 10 equipos se aplican descuentos por volumen.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <span class="form-label d-block">Prioridad</span>
+                        <div class="opciones">
+                            <div class="opcion" th:each="p : ${prioridades}">
+                                <input type="radio" th:field="*{prioridad}" th:value="${p}">
+                                <label th:for="${#ids.prev('prioridad')}">
+                                    <span class="insignia align-self-start" th:classappend="${@vista.clasePrioridad(p)}" th:text="${@vista.prioridad(p)}">Normal</span>
+                                    <small th:text="${p.name() == 'NORMAL'} ? 'Sin recargo' : (${p.name() == 'URGENTE'} ? 'Recargo por urgencia' : 'Mayor recargo por urgencia')">Detalle</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('prioridad')}" th:errors="*{prioridad}">Error</div>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a class="btn btn-suave" th:href="@{/solicitudes}">Cancelar</a>
+                        <button type="submit" class="btn btn-primario">
+                            <i class="bi bi-check2"></i>
+                            <span th:text="${solicitud == null} ? 'Registrar solicitud' : 'Guardar cambios'">Guardar</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="tarjeta tarjeta-cuerpo mb-3">
+                    <div class="tarjeta-titulo"><h2><i class="bi bi-calculator"></i> Cómo se calcula</h2></div>
+                    <ol class="ps-3 mb-0 texto-suave">
+                        <li class="mb-2">Tarifa por equipo según el tipo de servicio.</li>
+                        <li class="mb-2">Descuento por volumen sobre la tarifa por equipos.</li>
+                        <li class="mb-2">Descuento corporativo sobre la tarifa ya descontada.</li>
+                        <li class="mb-2">Recargo por urgencia, sin descuentos.</li>
+                        <li>Redondeo del total a 2 decimales.</li>
+                    </ol>
+                </div>
+                <div class="tarjeta tarjeta-cuerpo">
+                    <div class="tarjeta-titulo"><h2><i class="bi bi-shield-lock"></i> Lo asigna el sistema</h2></div>
+                    <p class="texto-suave mb-2">El código, el costo, el estado inicial y la versión no aparecen en este formulario: los fija el servidor.</p>
+                    <p class="mb-0" th:if="${solicitud != null}">
+                        Estado actual:
+                        <span class="insignia" th:classappend="${@vista.claseEstado(solicitud.estado)}" th:text="${@vista.estado(solicitud.estado)}">Estado</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

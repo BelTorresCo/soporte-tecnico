@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Técnicos')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="contenido">
+        <header class="topbar">
+            <div>
+                <div class="migas"><a th:href="@{/}">Inicio</a> / Técnicos</div>
+                <h1>Técnicos</h1>
+                <p>Solo los técnicos activos y con especialidad compatible pueden recibir asignaciones.</p>
+            </div>
+            <a class="btn btn-primario" th:href="@{/tecnicos/nuevo}"><i class="bi bi-person-plus"></i> Nuevo técnico</a>
+        </header>
+
+        <div th:replace="~{fragments/layout :: alertas}"></div>
+
+        <div th:if="${#lists.isEmpty(cargas)}" class="tarjeta vacio"><i class="bi bi-person-gear"></i>Aún no hay técnicos.</div>
+
+        <div class="row g-3">
+            <div class="col-md-6 col-xl-4" th:each="c : ${cargas}" th:with="total=${solicitudes.get(c.id)}">
+                <div class="tarjeta tarjeta-tecnico">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="avatar avatar-lg" th:classappend="${!c.activo} ? 'avatar-gris'" th:text="${@vista.iniciales(c.nombre)}">AT</span>
+                        <div class="flex-grow-1">
+                            <strong class="d-block fs-6" th:text="${c.nombre}">Nombre</strong>
+                            <span class="texto-suave small" th:text="${c.especialidad.etiqueta}">Especialidad</span>
+                        </div>
+                        <span class="insignia" th:classappend="${c.activo} ? 'etiqueta-activo' : 'etiqueta-inactivo'"
+                              th:text="${c.activo} ? 'Activo' : 'Inactivo'">Activo</span>
+                    </div>
+
+                    <div>
+                        <div class="d-flex justify-content-between small fw-bold mb-2">
+                            <span>Carga actual</span>
+                            <span th:text="${c.total} + ' abiertas'">0 abiertas</span>
+                        </div>
+                        <div class="barra-carga" th:if="${c.total > 0}">
+                            <span th:style="'width:' + ${c.asignadas * 100 / c.total} + '%;background:#6366f1'"></span>
+                            <span th:style="'width:' + ${c.enAtencion * 100 / c.total} + '%;background:#0ea5e9'"></span>
+                            <span th:style="'width:' + ${c.enEspera * 100 / c.total} + '%;background:#f59e0b'"></span>
+                        </div>
+                        <div class="barra-carga" th:if="${c.total == 0}"></div>
+                        <div class="leyenda mt-2">
+                            <span><i style="background:#6366f1"></i><span th:text="${c.asignadas} + ' asignadas'">0</span></span>
+                            <span><i style="background:#0ea5e9"></i><span th:text="${c.enAtencion} + ' en atención'">0</span></span>
+                            <span><i style="background:#f59e0b"></i><span th:text="${c.enEspera} + ' en espera'">0</span></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                        <a class="small fw-bold" th:href="@{/solicitudes(tecnicoId=${c.id})}" th:text="${total} + ' solicitudes en total'">0</a>
+                        <div class="d-inline-flex gap-1">
+                            <a class="btn btn-suave btn-icono" th:href="@{/tecnicos/{id}/editar(id=${c.id})}" title="Editar"><i class="bi bi-pencil"></i></a>
+                            <form method="post" th:action="@{/tecnicos/{id}/eliminar(id=${c.id})}"
+                                  onsubmit="return confirm('¿Eliminar este técnico?');">
+                                <button type="submit" class="btn btn-outline-danger btn-icono"
+                                        th:title="${total > 0} ? 'Tiene solicitudes vinculadas: no se puede eliminar' : 'Eliminar'">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="contenido">
+        <div th:replace="~{fragments/layout :: alertas}"></div>
+
+        <section class="hero mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <h1>Panel de control</h1>
+                    <p>
+                        <span th:text="${resumen.abiertas}">0</span> solicitudes abiertas ·
+                        <span th:text="${resumen.totalClientes}">0</span> clientes ·
+                        <span th:text="${resumen.tecnicosActivos}">0</span> técnicos activos
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-blanco" th:href="@{/solicitudes/nueva}"><i class="bi bi-plus-lg"></i> Nueva solicitud</a>
+                    <a class="btn btn-outline-light" th:href="@{/solicitudes}"><i class="bi bi-funnel"></i> Ver solicitudes</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Indicadores -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                <div class="tarjeta kpi">
+                    <span class="kpi-icono grad-indigo"><i class="bi bi-clipboard2-data"></i></span>
+                    <div>
+                        <div class="kpi-valor" th:text="${resumen.totalSolicitudes}">0</div>
+                        <div class="kpi-etiqueta">Total de solicitudes</div>
+                        <div class="kpi-nota">registradas en el sistema</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="tarjeta kpi">
+                    <span class="kpi-icono grad-rojo"><i class="bi bi-lightning-charge-fill"></i></span>
+                    <div>
+                        <div class="kpi-valor" th:text="${resumen.urgentesCriticasAbiertas}">0</div>
+                        <div class="kpi-etiqueta">Urgentes y críticas abiertas</div>
+                        <div class="kpi-nota">sin resolver ni cancelar</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="tarjeta kpi">
+                    <span class="kpi-icono grad-verde"><i class="bi bi-cash-coin"></i></span>
+                    <div>
+                        <div class="kpi-valor" th:text="${@vista.soles(resumen.ingresosResueltas)}">S/ 0.00</div>
+                        <div class="kpi-etiqueta">Ingresos de resueltas</div>
+                        <div class="kpi-nota" th:text="${resumen.resueltas} + ' solicitudes resueltas'">0 resueltas</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="tarjeta kpi">
+                    <span class="kpi-icono grad-cian"><i class="bi bi-person-badge"></i></span>
+                    <div>
+                        <div class="kpi-valor" th:text="${resumen.tecnicosActivos}">0</div>
+                        <div class="kpi-etiqueta">Técnicos activos</div>
+                        <div class="kpi-nota" th:text="${#lists.size(resumen.cargaTecnicos)} + ' técnicos registrados'">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="row g-3 mb-4">
+            <div class="col-lg-5">
+                <div class="tarjeta tarjeta-cuerpo h-100">
+                    <div class="tarjeta-titulo">
+                        <h2><i class="bi bi-pie-chart"></i> Distribución por estado</h2>
+                        <span th:text="${resumen.totalSolicitudes} + ' en total'">0</span>
+                    </div>
+                    <div class="row align-items-center g-3">
+                        <div class="col-6"><canvas id="graficoEstados" height="220"></canvas></div>
+                        <div class="col-6">
+                            <ul class="lista-estados">
+                                <li th:each="e : ${resumen.porEstado}">
+                                    <span><span class="punto-color" th:style="'background:' + ${@vista.colorEstado(e.key)}"></span><span th:text="${@vista.estado(e.key)}">Estado</span></span>
+                                    <a th:href="@{/solicitudes(estado=${e.key})}" th:text="${e.value}">0</a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="tarjeta tarjeta-cuerpo h-100">
+                    <div class="tarjeta-titulo">
+                        <h2><i class="bi bi-bar-chart-steps"></i> Carga por técnico</h2>
+                        <span>asignadas · en atención · en espera</span>
+                    </div>
+                    <canvas id="graficoCarga" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-xl-7">
+                <div class="tarjeta tarjeta-cuerpo h-100">
+                    <div class="tarjeta-titulo">
+                        <h2><i class="bi bi-people"></i> Detalle de carga por técnico</h2>
+                        <a th:href="@{/tecnicos}">Ver técnicos</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="tabla">
+                            <thead>
+                            <tr>
+                                <th>Técnico</th>
+                                <th class="text-center">Asignadas</th>
+                                <th class="text-center">En atención</th>
+                                <th class="text-center">En espera</th>
+                                <th class="text-center">Total</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="c : ${resumen.cargaTecnicos}">
+                                <td>
+                                    <div class="celda-persona">
+                                        <span class="avatar" th:classappend="${!c.activo} ? 'avatar-gris'" th:text="${@vista.iniciales(c.nombre)}">AT</span>
+                                        <div>
+                                            <strong th:text="${c.nombre}">Nombre</strong>
+                                            <small th:text="${c.especialidad.etiqueta} + (${c.activo} ? '' : ' · inactivo')">Especialidad</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center"><span class="insignia estado-asignada" th:text="${c.asignadas}">0</span></td>
+                                <td class="text-center"><span class="insignia estado-en-atencion" th:text="${c.enAtencion}">0</span></td>
+                                <td class="text-center"><span class="insignia estado-en-espera" th:text="${c.enEspera}">0</span></td>
+                                <td class="text-center"><strong th:text="${c.total}">0</strong></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-5">
+                <div class="tarjeta tarjeta-cuerpo h-100">
+                    <div class="tarjeta-titulo">
+                        <h2><i class="bi bi-clock-history"></i> Últimas solicitudes</h2>
+                        <a th:href="@{/solicitudes}">Ver todas</a>
+                    </div>
+                    <div th:if="${#lists.isEmpty(resumen.ultimas)}" class="vacio"><i class="bi bi-inbox"></i>Aún no hay solicitudes.</div>
+                    <div th:each="s : ${resumen.ultimas}" class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                        <div class="celda-persona">
+                            <span class="avatar" th:text="${@vista.iniciales(s.cliente.nombre)}">CL</span>
+                            <div>
+                                <a class="codigo" th:href="@{/solicitudes/{id}(id=${s.id})}" th:text="${s.codigo}">SOL-00001</a>
+                                <small th:text="${s.cliente.nombre} + ' · ' + ${@vista.fechaHora(s.fechaRegistro)}">Cliente</small>
+                            </div>
+                        </div>
+                        <span class="insignia" th:classappend="${@vista.claseEstado(s.estado)}" th:text="${@vista.estado(s.estado)}">Estado</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    const etiquetasEstado = /*[[${@vista.etiquetasEstados()}]]*/ [];
+    const valoresEstado = /*[[${resumen.valoresEstado}]]*/ [];
+    const coloresEstado = /*[[${@vista.coloresEstados()}]]*/ [];
+    const tecnicos = /*[[${resumen.nombresTecnicos}]]*/ [];
+    const asignadas = /*[[${resumen.cargaAsignadas}]]*/ [];
+    const enAtencion = /*[[${resumen.cargaEnAtencion}]]*/ [];
+    const enEspera = /*[[${resumen.cargaEnEspera}]]*/ [];
+
+    Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
+    Chart.defaults.color = '#64748b';
+
+    new Chart(document.getElementById('graficoEstados'), {
+        type: 'doughnut',
+        data: { labels: etiquetasEstado, datasets: [{ data: valoresEstado, backgroundColor: coloresEstado, borderWidth: 3, borderColor: '#fff', hoverOffset: 8 }] },
+        options: { cutout: '68%', plugins: { legend: { display: false } } }
+    });
+
+    new Chart(document.getElementById('graficoCarga'), {
+        type: 'bar',
+        data: {
+            labels: tecnicos,
+            datasets: [
+                { label: 'Asignadas', data: asignadas, backgroundColor: '#6366f1', borderRadius: 6 },
+                { label: 'En atención', data: enAtencion, backgroundColor: '#0ea5e9', borderRadius: 6 },
+                { label: 'En espera', data: enEspera, backgroundColor: '#f59e0b', borderRadius: 6 }
+            ]
+        },
+        options: {
+            indexAxis: 'y',
+            scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } }, y: { stacked: true, grid: { display: false } } },
+            plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } }
+        }
+    });
+</script>
+</body>
+</html>

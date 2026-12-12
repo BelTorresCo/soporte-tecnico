@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${s.codigo})}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="contenido">
+        <header class="topbar">
+            <div>
+                <div class="migas"><a th:href="@{/}">Inicio</a> / <a th:href="@{/solicitudes}">Solicitudes</a> / <span th:text="${s.codigo}">SOL</span></div>
+                <h1 class="d-flex align-items-center gap-3 flex-wrap">
+                    <span th:text="${s.codigo}">SOL-00001</span>
+                    <span class="insignia fs-6" th:classappend="${@vista.claseEstado(s.estado)}">
+                        <i class="bi" th:classappend="${@vista.iconoEstado(s.estado)}"></i>
+                        <span th:text="${@vista.estado(s.estado)}">Estado</span>
+                    </span>
+                    <span class="insignia fs-6" th:classappend="${@vista.clasePrioridad(s.prioridad)}" th:text="${@vista.prioridad(s.prioridad)}">Normal</span>
+                </h1>
+                <p th:text="'Registrada el ' + ${@vista.fechaHora(s.fechaRegistro)} + ' · versión ' + ${s.version}">Registrada</p>
+            </div>
+            <div class="d-flex gap-2" th:unless="${s.esTerminal()}">
+                <a class="btn btn-suave" th:href="@{/solicitudes/{id}/editar(id=${s.id})}"><i class="bi bi-pencil"></i> Editar</a>
+                <form method="post" th:action="@{/solicitudes/{id}/eliminar(id=${s.id})}"
+                      onsubmit="return confirm('¿Eliminar esta solicitud y su historial?');">
+                    <input type="hidden" name="version" th:value="${s.version}">
+                    <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash3"></i> Eliminar</button>
+                </form>
+            </div>
+        </header>
+
+        <div th:replace="~{fragments/layout :: alertas}"></div>
+
+        <!-- Avance -->
+        <div class="tarjeta tarjeta-cuerpo mb-4">
+            <div class="pasos">
+                <div class="paso hecho" th:classappend="${s.estado.name() == 'REGISTRADA'} ? 'actual'">
+                    <span class="punto"><i class="bi bi-inbox"></i></span>Registrada
+                </div>
+                <div class="paso" th:classappend="(${@vista.rango(s.estado) >= 1} ? 'hecho ' : '') + (${s.estado.name() == 'ASIGNADA'} ? 'actual' : '')">
+                    <span class="punto"><i class="bi bi-person-check"></i></span>Asignada
+                </div>
+                <div class="paso" th:classappend="(${@vista.rango(s.estado) >= 2} ? 'hecho ' : '') + (${@vista.rango(s.estado) == 2} ? 'actual' : '')">
+                    <span class="punto"><i class="bi" th:classappend="${s.estado.name() == 'EN_ESPERA'} ? 'bi-hourglass-split' : 'bi-tools'"></i></span>
+                    <span th:text="${s.estado.name() == 'EN_ESPERA'} ? 'En espera' : 'En atención'">En atención</span>
+                </div>
+                <div class="paso" th:classappend="(${@vista.rango(s.estado) >= 3} ? 'hecho ' : '') + (${@vista.rango(s.estado) == 3} ? 'actual' : '')">
+                    <span class="punto"><i class="bi bi-check2-circle"></i></span>Resuelta
+                </div>
+            </div>
+            <div class="aviso-terminal estado-cancelada mt-3" th:if="${s.estado.name() == 'CANCELADA'}">
+                <i class="bi bi-x-octagon"></i>
+                <div><strong>Solicitud cancelada.</strong> <span th:text="${s.motivoCancelacion}">Motivo</span></div>
+            </div>
+            <div class="aviso-terminal estado-resuelta mt-3" th:if="${s.estado.name() == 'RESUELTA'}">
+                <i class="bi bi-patch-check"></i>
+                <div><strong>Solicitud resuelta.</strong> <span th:text="${s.diagnostico}">Diagnóstico</span></div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-xl-8">
+                <!-- Datos -->
+                <div class="tarjeta tarjeta-cuerpo mb-4">
+                    <div class="tarjeta-titulo"><h2><i class="bi bi-card-checklist"></i> Datos de la solicitud</h2></div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <dl class="dato">
+                                <dt>Cliente</dt>
+                                <dd>
+                                    <span th:text="${s.cliente.nombre}">Cliente</span>
+                                    <span class="insignia ms-1" th:classappend="${s.cliente.corporativo} ? 'etiqueta-corp' : 'etiqueta-regular'"
+                                          th:text="${@vista.tipoCliente(s.cliente.tipo)}">Regular</span>
+                                </dd>
+                            </dl>
+                            <dl class="dato"><dt>Documento</dt><dd th:text="${s.cliente.documento}">00000000</dd></dl>
+                            <dl class="dato"><dt>Correo de notificación</dt><dd th:text="${s.cliente.correo}">correo</dd></dl>
+                        </div>
+                        <div class="col-md-6">
+                            <dl class="dato">
+                                <dt>Servicio</dt>
+                                <dd><i class="bi" th:classappend="${@vista.iconoServicio(s.tipoServicio)}"></i>
+                                    <span th:text="${@vista.tipoServicio(s.tipoServicio)} + ' · ' + ${s.cantidadEquipos} + ' equipo(s)'">Servicio</span></dd>
+                            </dl>
+                            <dl class="dato">
+                                <dt>Técnico</dt>
+                                <dd>
+                                    <span th:if="${s.tecnico != null}" th:text="${s.tecnico.nombre} + ' · ' + ${s.tecnico.especialidad.etiqueta}">Técnico</span>
+                                    <span th:if="${s.tecnico == null}" class="texto-suave">Sin asignar</span>
+                                </dd>
+                            </dl>
+                            <dl class="dato" th:if="${s.diagnostico != null}"><dt>Diagnóstico</dt><dd th:text="${s.diagnostico}">Diagnóstico</dd></dl>
+                            <dl class="dato" th:if="${s.motivoCancelacion != null}"><dt>Motivo de cancelación</dt><dd th:text="${s.motivoCancelacion}">Motivo</dd></dl>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historial -->
+                <div class="tarjeta tarjeta-cuerpo">
+                    <div class="tarjeta-titulo">
+                        <h2><i class="bi bi-clock-history"></i> Historial de estados</h2>
+                        <span th:text="${#lists.size(historial)} + ' registro(s), en orden cronológico'">0</span>
+                    </div>
+                    <ul class="linea-tiempo">
+                        <li th:each="h : ${historial}">
+                            <span class="icono" th:classappend="${@vista.claseEstado(h.estadoNuevo)}"><i class="bi" th:classappend="${@vista.iconoEstado(h.estadoNuevo)}"></i></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="insignia" th:classappend="${@vista.claseEstado(h.estadoAnterior)}" th:text="${@vista.estado(h.estadoAnterior)}">Anterior</span>
+                                <i class="bi bi-arrow-right texto-suave"></i>
+                                <span class="insignia" th:classappend="${@vista.claseEstado(h.estadoNuevo)}" th:text="${@vista.estado(h.estadoNuevo)}">Nuevo</span>
+                                <span class="cuando ms-auto" th:text="${@vista.fechaHora(h.fechaCambio)}">fecha</span>
+                            </div>
+                            <div class="detalle" th:text="${h.detalle}">Detalle</div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-xl-4">
+                <!-- Cambio de estado -->
+                <div class="tarjeta tarjeta-cuerpo mb-4">
+                    <div class="tarjeta-titulo"><h2><i class="bi bi-signpost-split"></i> Cambiar estado</h2></div>
+                    <div th:if="${#lists.isEmpty(acciones)}" class="aviso-terminal estado-registrada">
+                        <i class="bi bi-lock"></i>
+                        <div>Estado terminal: la solicitud ya no admite cambios, ediciones ni eliminación.</div>
+                    </div>
+                    <div class="accion" th:each="a : ${acciones}">
+                        <button type="button" class="btn w-100 btn-accion" th:classappend="'btn-outline-' + ${a.estilo}"
+                                data-bs-toggle="collapse" th:attr="data-bs-target='#' + ${a.id}">
+                            <span><i class="bi" th:classappend="${a.icono}"></i> <span th:text="${a.titulo}">Acción</span></span>
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                        <div class="collapse" th:id="${a.id}">
+                            <form class="form-accion" method="post" th:action="@{/solicitudes/{id}/estado(id=${s.id})}">
+                                <input type="hidden" name="destino" th:value="${a.destino}">
+                                <input type="hidden" name="version" th:value="${s.version}">
+
+                                <th:block th:if="${a.campo.name() == 'TECNICO'}">
+                                    <label class="form-label" th:for="${a.id} + '-tecnico'">Técnico</label>
+                                    <select class="form-select" name="tecnicoId" th:id="${a.id} + '-tecnico'" required>
+                                        <option value="">Seleccione…</option>
+                                        <optgroup label="Disponibles (activos y compatibles)">
+                                            <option th:each="t : ${tecnicosAsignables}" th:value="${t.id}"
+                                                    th:text="${t.nombre} + ' · ' + ${t.especialidad.etiqueta}">Técnico</option>
+                                        </optgroup>
+                                        <optgroup label="No disponibles (el servidor rechazará la asignación)"
+                                                  th:unless="${#lists.isEmpty(tecnicosNoDisponibles)}">
+                                            <option th:each="t : ${tecnicosNoDisponibles}" th:value="${t.id}"
+                                                    th:text="${t.nombre} + ' · ' + ${t.especialidad.etiqueta} + (${t.activo} ? ' · otra especialidad' : ' · inactivo')">Técnico</option>
+                                        </optgroup>
+                                    </select>
+                                    <div class="text-danger small mt-1" th:if="${#lists.isEmpty(tecnicosAsignables)}">No hay técnicos activos compatibles con este servicio.</div>
+                                </th:block>
+                                <th:block th:if="${a.campo.name() == 'MOTIVO'}">
+                                    <label class="form-label" th:for="${a.id} + '-motivo'">Motivo</label>
+                                    <textarea class="form-control" name="motivo" th:id="${a.id} + '-motivo'" rows="2" maxlength="300" required></textarea>
+                                </th:block>
+                                <th:block th:if="${a.campo.name() == 'DIAGNOSTICO'}">
+                                    <label class="form-label" th:for="${a.id} + '-diagnostico'">Diagnóstico</label>
+                                    <textarea class="form-control" name="diagnostico" th:id="${a.id} + '-diagnostico'" rows="3" maxlength="300" required></textarea>
+                                </th:block>
+                                <th:block th:if="${a.campo.name() == 'OBSERVACION'}">
+                                    <label class="form-label" th:for="${a.id} + '-observacion'">Observación de reanudación</label>
+                                    <textarea class="form-control" name="observacion" th:id="${a.id} + '-observacion'" rows="2" maxlength="300" required></textarea>
+                                </th:block>
+
+                                <p class="ayuda" th:text="${a.ayuda}">Ayuda</p>
+                                <button type="submit" class="btn w-100" th:classappend="'btn-' + ${a.estilo}">
+                                    <i class="bi bi-check2"></i> Confirmar
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Desglose -->
+                <div class="tarjeta tarjeta-cuerpo">
+                    <div class="tarjeta-titulo"><h2><i class="bi bi-receipt"></i> Desglose del costo</h2></div>
+                    <ul class="desglose">
+                        <li>
+                            <span th:text="'Tarifa por equipos (' + ${s.cantidadEquipos} + ' × ' + ${@vista.soles(desglose.tarifaPorEquipo())} + ')'">Tarifa</span>
+                            <strong th:text="${@vista.soles(desglose.subtotalEquipos())}">S/ 0.00</strong>
+                        </li>
+                        <li>
+                            <span th:text="'Descuento por volumen (' + ${@vista.porcentaje(desglose.porcentajeDescuentoVolumen())} + ')'">Volumen</span>
+                            <strong class="menos" th:text="'− ' + ${@vista.soles(desglose.descuentoVolumen())}">S/ 0.00</strong>
+                        </li>
+                        <li>
+                            <span th:text="'Descuento corporativo (' + ${@vista.porcentaje(desglose.porcentajeDescuentoCorporativo())} + ')'">Corporativo</span>
+                            <strong class="menos" th:text="'− ' + ${@vista.soles(desglose.descuentoCorporativo())}">S/ 0.00</strong>
+                        </li>
+                        <li>
+                            <span th:text="'Recargo por urgencia (' + ${@vista.prioridad(s.prioridad)} + ')'">Urgencia</span>
+                            <strong class="mas" th:text="'+ ' + ${@vista.soles(desglose.recargoUrgencia())}">S/ 0.00</strong>
+                        </li>
+                        <li class="total">
+                            <span>Total</span>
+                            <span th:text="${@vista.soles(s.costoTotal)}">S/ 0.00</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
